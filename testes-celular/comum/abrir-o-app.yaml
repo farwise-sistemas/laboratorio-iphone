@@ -30,6 +30,17 @@ appId: ${NAVEGADOR}
       platform: iOS
     commands:
       - openLink: ${ENDERECO}
+      # ⚠ iOS 26 (laboratório, 17/12/2026): o Safari de um Simulador novo abre a dica «View
+      # Bookmarks, Share Menu, and Open Tabs» apontando para o «⋯». Com ela aberta, o Maestro só
+      # enxerga a dica (a página some da hierarquia) e o primeiro toque fecha a dica em vez de
+      # fazer o que devia. Espera a dica ou a saudação e fecha a dica pelo «x», se houver.
+      - extendedWaitUntil:
+          visible: "View Bookmarks.*|Bom dia!|Boa tarde!|Boa noite!"
+          timeout: 30000
+          optional: true
+      - tapOn:
+          id: "xmark.circle.fill"
+          optional: true
 - extendedWaitUntil:
     visible: "Bom dia!|Boa tarde!|Boa noite!|Good (morning|afternoon|evening|night|day)!?"
     timeout: 30000

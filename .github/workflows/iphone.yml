@@ -6,7 +6,7 @@ name: iPhone (Simulador)
 # `testes-celular/`, copiados do repositório do FarWise) e guarda as fotos como artefato.
 #
 #   gh workflow run iphone.yml -R farwise-sistemas/laboratorio-iphone --ref main \
-#     -f endereco=https://os.farwise.com.br -f pasta=testes-celular
+#     -f endereco=https://os.farwise.com.br -f pasta=testes-celular [-f maquina=macos-26-intel]
 #
 # ⚠ REPOSITÓRIO PÚBLICO: tudo o que a rodada devolve (foto, registro, endereço) fica público.
 # Por isso este roteiro NÃO recebe segredo nem variável de conta, e só aceita os endereços
@@ -32,6 +32,14 @@ on:
         required: true
         default: testes-celular
         type: string
+      maquina:
+        description: "Mac do GitHub: macos-26 (arm64, mais rápido) ou macos-26-intel (se faltar arm64)"
+        required: true
+        default: macos-26
+        type: choice
+        options:
+          - macos-26
+          - macos-26-intel
 
 permissions:
   contents: read
@@ -44,8 +52,11 @@ concurrency:
 jobs:
   iphone:
     name: iPhone
-    runs-on: macos-26
-    timeout-minutes: 40
+    # O Mac arm64 é mais rápido, mas às vezes fica sem máquina («capacity constraints», 17/12/2026:
+    # 6 de 11 disparos); aí o Claude dispara de novo com `-f maquina=macos-26-intel`. A lista de
+    # opções é fechada (tipo `choice`): o disparo não escolhe outra máquina.
+    runs-on: ${{ inputs.maquina == 'macos-26-intel' && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,15 +105,25 @@ jobs:
         env:
           ENDERECO: ${{ inputs.endereco }}
           PASTA: ${{ inputs.pasta }}
+          # O Simulador recém-ligado do Mac público às vezes demora: com o padrão, o motorista
+          # do Maestro não ficou pronto a tempo (rodada 1 do laboratório, 17/12/2026).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: |
           set +e -u
           mkdir -p resultado/iphone
-          sleep 2
-          xcrun simctl openurl "$UDID" "$ENDERECO" || true
-          maestro --device "$UDID" test -e ENDERECO="$ENDERECO" -e NAVEGADOR=com.apple.mobilesafari \
-            --test-output-dir resultado/iphone \
-            --format junit --output resultado/iphone/relatorio.xml "$PASTA"
-          codigo=$?
+          # Aquece o Safari (abrir o endereço direto estourou o tempo na rodada 1) e espera.
+          xcrun simctl launch "$UDID" com.apple.mobilesafari || true
+          sleep 20
+          # O motorista do Maestro às vezes não sobe no Mac público («iOS driver not ready», w9
+          # rodada 3): só nesse caso, uma segunda tentativa.
+          for tentativa in 1 2; do
+            maestro --device "$UDID" test -e ENDERECO="$ENDERECO" -e NAVEGADOR=com.apple.mobilesafari \
+              --test-output-dir resultado/iphone \
+              --format junit --output resultado/iphone/relatorio.xml "$PASTA" 2>&1 | tee resultado/iphone/maestro-$tentativa.txt
+            codigo=${PIPESTATUS[0]}
+            grep -q "driver not ready in time" resultado/iphone/maestro-$tentativa.txt || break
+            echo "::warning::motorista do Maestro não subiu (tentativa $tentativa)"
+          done
           xcrun simctl io "$UDID" screenshot resultado/iphone/tela-final.png || true
           # Hierarquia final, com limite de 60 s (o macOS não tem `timeout`): travar aqui não pode
           # custar as fotos, que só sobem se o job não for cancelado.
@@ -112,8 +133,9 @@ jobs:
           kill "$pid" 2>/dev/null || true
           exit $codigo
 
+      # `always()`: também quando o job estoura o tempo — é a rodada que mais precisa das fotos.
       - name: Guardar as fotos do iPhone
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: teste-em-celular-iphone
