@@ -41,6 +41,45 @@ name: abrir-e-instalar
           maxRetries: 2
           commands:
             - tapOn:
+                id: "com.android.chrome:id/menu_button"
+            - takeScreenshot: 2a-menu-do-chrome
+            - tapOn:
+                text: "Install app|Install and create shortcut|Add to [Hh]ome screen"
+      - takeScreenshot: 2b-dialogo-de-instalar
+      - tapOn:
+          text: "Install|Add"
+          optional: true
+      - tapOn:
+          text: "Add to home screen|Add"
+          optional: true
+
+# 2. Instalar na tela inicial — iPhone (Safari, iOS 26) — RODADA DE EXPLORAÇÃO DO LABORATÓRIO
+#
+# O que as provas de 16/12/2026 mostraram (FarWise, Farol, SIS): o toque em «Share» passa,
+# mas a folha do Compartilhar às vezes já some na foto seguinte, e o toque no RÓTULO
+# «View More» fecha a folha. Hipótese principal: no PRIMEIRO acesso a página recarrega
+# sozinha (o service worker assume) e a recarga fecha a folha e o menu do Safari — o mesmo
+# que fechava o menu do Chrome no Android. Por isso esta rodada: reabre o endereço (agora
+# com o service worker no controle), espera, e só então abre o Compartilhar.
+#
+# As «SONDAS» são conferências de um texto que não existe, opcionais: ficam em aviso e o
+# Maestro grava a foto e a HIERARQUIA DE TELA daquele instante (screen-hierarchy/), com os
+# rótulos, os ids e as posições — é dela que sai o toque certo da rodada seguinte.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # a) Segunda abertura, depois da recarga do primeiro acesso, e uma pausa de 5 s.
+      - runFlow: comum/abrir-o-app.yaml
+      - extendedWaitUntil:
+          visible: "SONDA-pausa-depois-da-segunda-abertura"
+          timeout: 5000
+          optional: true
+      # b) Menu «⋯» → «Share», esperando a folha de verdade (até 3 tentativas).
+      - retry:
+          maxRetries: 2
+          commands:
+            - tapOn:
                 id: "xmark.circle.fill"
                 optional: true
             # A folha já aberta, ainda carregando (em branco), não é motivo para outro «⋯»
