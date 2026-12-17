@@ -179,9 +179,10 @@ name: abrir-e-instalar
           optional: true
       - waitForAnimationToEnd
       - takeScreenshot: 2-instalado
+      # Ainda no Safari (o cabeçalho do app também diz «FarWise OS»)? Então «Home».
       - runFlow:
           when:
-            notVisible: "FarWise OS"
+            visible: "Add to Home Screen|DEMONSTRAÇÃO|.*os\.farwise\.com\.br.*"
           commands:
             - pressKey: Home
             - waitForAnimationToEnd
