@@ -1,0 +1,48 @@
+# Fluxo 2 — a tela principal no celular: a barra de baixo, o «Mais» e a troca de tela.
+#
+# O que ele prova, em linguagem simples: na tela pequena o app mostra uma barra de botões
+# embaixo (Painel, a lista principal, Clientes, Caixa, Mais) e esconde o resto do menu atrás
+# do «Mais». O fluxo toca em «Clientes», abre o «Mais», vai para «Backup» e volta ao Painel
+# — o toque e a navegação funcionando no celular.
+#
+# Quem chama e as variáveis: as mesmas do `abrir-e-instalar.yaml` (ENDERECO e NAVEGADOR).
+# Só para o FarWise OS: a Agenda e o Cobranças têm outra primeira tela e outros nomes na
+# barra de baixo («Pagadores», rótulos por nicho) e ganham fluxos próprios quando for a vez.
+#
+# Cada toque é conferido por um texto que só existe na tela de destino («+ Novo cliente»,
+# «Backup (cópia de segurança)», a saudação do Painel): o item «Painel» da barra de baixo
+# está sempre na tela e não prova nada.
+#
+# ⚠ O Maestro compara `text:` com o texto INTEIRO do elemento, como expressão regular: o
+# `.*` da frente aceita o ícone (emoji ou desenho) que vem antes do nome no menu. «Backup»
+# foi escolhido por só aparecer no menu (o «Ajuda» e o «Configurações» aparecem também no
+# texto de boas-vindas do Painel, e o toque poderia cair lá).
+appId: ${NAVEGADOR}
+name: tela-principal
+---
+- runFlow: comum/boas-vindas-do-navegador.yaml
+
+- runFlow: comum/abrir-o-app.yaml
+- takeScreenshot: 1-painel
+
+- tapOn: "Clientes"
+- extendedWaitUntil:
+    visible: ".*Novo cliente"
+    timeout: 10000
+- takeScreenshot: 2-clientes
+
+- tapOn: "Mais"
+- waitForAnimationToEnd
+- takeScreenshot: 3-menu-do-mais
+
+- tapOn: ".*Backup"
+- extendedWaitUntil:
+    visible: "Backup \\(cópia de segurança\\)"
+    timeout: 10000
+- takeScreenshot: 4-backup
+
+- tapOn: "Painel"
+- extendedWaitUntil:
+    visible: "Bom dia!|Boa tarde!|Boa noite!"
+    timeout: 10000
+- takeScreenshot: 5-de-volta-ao-painel

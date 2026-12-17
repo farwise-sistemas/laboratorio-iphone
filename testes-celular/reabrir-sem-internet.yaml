@@ -1,0 +1,55 @@
+# Fluxo 3 — reabrir o app sem internet.
+#
+# O que ele prova, em linguagem simples: o FarWise OS abre sem internet. O fluxo abre o app
+# com internet duas vezes, para o navegador terminar de guardar a cópia do app, liga o modo
+# avião e reabre: o Painel tem de terminar de abrir mesmo assim (a saudação, não só a
+# casca com «Abrindo o sistema…») e os cartões de número do Painel mostram o ícone (fotos 1b/1c e 2b/2c,
+# com internet e sem; no iPhone as duas são com internet). (Não cria nem confere dado: isso
+# fica para o fluxo que mexer em dado.)
+#
+# ⚠ MODO AVIÃO SÓ NO ANDROID: o Simulador de iPhone não tem. No iPhone este fluxo reabre
+# COM internet, e a prova sem internet no iPhone fica para o aparelho real, se a mudança
+# mexer nisso (`docs/teste-em-celular.md`).
+#
+# Não depende dos outros fluxos: abre com internet antes de desligar. E não estraga os
+# outros: o `onFlowComplete` devolve a internet mesmo quando o fluxo falha no meio.
+appId: ${NAVEGADOR}
+name: reabrir-sem-internet
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - setAirplaneMode: disabled
+---
+- runFlow: comum/boas-vindas-do-navegador.yaml
+
+# 1. Abrir com internet (o navegador guarda a cópia do app)
+- runFlow: comum/abrir-o-app.yaml
+- takeScreenshot: 1-com-internet
+# segunda abertura com internet: dá tempo de o navegador terminar de guardar a cópia
+- runFlow: comum/abrir-o-app.yaml
+# foto dos cartões de número do Painel, com internet (rola duas vezes, e uma terceira para a foto «c»: o celular imitado é pequeno):
+# serve de comparação para a foto sem internet (Issue #774: ícone do cartão em branco sem internet)
+- scroll
+- scroll
+- takeScreenshot: 1b-cartoes-com-internet
+- scroll
+- takeScreenshot: 1c-cartoes-de-baixo-com-internet
+
+# 2. Modo avião (só Android) e reabrir
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+      - stopApp
+      - launchApp
+- runFlow: comum/abrir-o-app.yaml
+- takeScreenshot: 2-reaberto-sem-internet
+# foto dos cartões de número do Painel, sem internet (no iPhone, com): confere se o ícone de cada cartão aparece
+- scroll
+- scroll
+- takeScreenshot: 2b-cartoes-sem-internet
+- scroll
+- takeScreenshot: 2c-cartoes-de-baixo-sem-internet

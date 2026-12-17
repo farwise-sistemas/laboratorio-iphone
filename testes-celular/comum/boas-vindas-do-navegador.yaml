@@ -1,0 +1,32 @@
+# Parte comum dos fluxos: abre o navegador e dispensa as telas de boas-vindas.
+#
+# Em linguagem simples: o Chrome de um emulador novo pergunta, na primeira abertura, se
+# aceita os termos, se quer entrar com uma conta do Google e se quer avisos. Os toques são
+# opcionais: se a tela não aparecer (segunda abertura, ou o Safari do iPhone, que não
+# pergunta nada), o passo é pulado sem erro.
+#
+# Quem chama: os fluxos desta pasta, com `runFlow: comum/boas-vindas-do-navegador.yaml`.
+# Este arquivo fica numa subpasta de propósito: o Maestro roda só os fluxos do primeiro
+# nível da pasta, e este não é um teste sozinho.
+#
+# Os três toques aceitam todos os rótulos: se a primeira tela demorar, o segundo toque a
+# pega. «Don't allow» é o pedido do Android 13+ para o Chrome mandar avisos.
+#
+# ⚠ Textos em inglês: é o idioma dos celulares imitados nas máquinas do GitHub. O Maestro
+# lê `text:` como expressão regular; a barra vertical aceita qualquer um dos rótulos.
+appId: ${NAVEGADOR}
+---
+- launchApp
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "Accept & continue|Use without an account|No thanks|Got it|Don't allow"
+          optional: true
+      - tapOn:
+          text: "Accept & continue|Use without an account|No thanks|Got it|Don't allow"
+          optional: true
+      - tapOn:
+          text: "Accept & continue|Use without an account|No thanks|Got it|Don't allow"
+          optional: true

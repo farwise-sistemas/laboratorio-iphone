@@ -1,0 +1,122 @@
+name: iPhone (Simulador)
+
+# Para que serve, em linguagem simples: é a rodada de iPhone dos testes de celular do FarWise.
+# O Claude dispara à mão, com o endereço de um app do FarWise; o GitHub liga o Simulador de
+# iPhone num Mac, abre o app no Safari, passa pelas telas com o Maestro (os fluxos de
+# `testes-celular/`, copiados do repositório do FarWise) e guarda as fotos como artefato.
+#
+#   gh workflow run iphone.yml -R farwise-sistemas/laboratorio-iphone --ref main \
+#     -f endereco=https://os.farwise.com.br -f pasta=testes-celular
+#
+# ⚠ REPOSITÓRIO PÚBLICO: tudo o que a rodada devolve (foto, registro, endereço) fica público.
+# Por isso este roteiro NÃO recebe segredo nem variável de conta, e só aceita os endereços
+# públicos dos apps do FarWise (lista fechada no primeiro passo). App com login, segredo ou
+# chave no endereço não roda aqui — nunca Farol, FPL ou SIS (decisão de 17/12/2026).
+#
+# ⚠ AS ENTRADAS SÓ CHEGAM AO SHELL POR `env:`, nunca escritas dentro do `run:` — texto
+# digitado no disparo, interpolado no script, vira comando.
+#
+# Copiado do job `iPhone` do molde do kit (claude-config edf4bce, mesmo que 16e5072 nesta
+# parte), sem a trava do limite de rodadas e sem os passos de segredo (aqui não há nenhum).
+
+on:
+  workflow_dispatch:
+    inputs:
+      endereco:
+        description: "Endereço público de um app do FarWise (https://os.farwise.com.br, …)"
+        required: true
+        default: https://os.farwise.com.br
+        type: string
+      pasta:
+        description: "Pasta (ou arquivo) dos fluxos, dentro de testes-celular"
+        required: true
+        default: testes-celular
+        type: string
+
+permissions:
+  contents: read
+
+# Uma rodada de cada vez: a seguinte espera a anterior terminar.
+concurrency:
+  group: iphone
+  cancel-in-progress: false
+
+jobs:
+  iphone:
+    name: iPhone
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Lista fechada: só os endereços públicos dos apps do FarWise, com `https://`. O resto
+      # do endereço (caminho e `?nicho=`) só aceita letras, números e `. _ ~ / ? = & -`.
+      - name: Conferir o endereço e a pasta dos fluxos
+        env:
+          ENDERECO: ${{ inputs.endereco }}
+          PASTA: ${{ inputs.pasta }}
+        run: |
+          set -euo pipefail
+          re='^https://((os|agenda|cobrancas|loja)\.farwise\.com\.br|farwise-sistemas\.pages\.dev/(os|agenda|cobrancas|loja))(/[A-Za-z0-9._~/?=&-]*)?$'
+          [[ "$ENDERECO" =~ $re ]] || { echo "::error::endereço fora da lista dos apps do FarWise (os, agenda, cobrancas, loja — em farwise.com.br ou farwise-sistemas.pages.dev)"; exit 1; }
+          case "$PASTA" in testes-celular|testes-celular/*) ;; *) echo "::error::a pasta dos fluxos fica dentro de testes-celular"; exit 1 ;; esac
+          case "$PASTA" in *..*) echo "::error::a pasta dos fluxos não pode ter '..'"; exit 1 ;; esac
+          [ -e "$PASTA" ] || { echo "::error::a pasta dos fluxos não existe neste commit: $PASTA"; exit 1; }
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Instalar o Maestro
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # O iPhone mais novo do runtime de iOS mais novo da máquina. `bootstatus -b` liga se
+      # preciso e ESPERA terminar: o código de saída do `boot` sozinho não prova que ligou.
+      - name: Ligar o Simulador de iPhone
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | map(select(.key | test("iOS"))) | sort_by(.key | [scan("[0-9]+") | tonumber])[] | .value[] | select(.name | startswith("iPhone"))] | last | .udid // empty')
+          [ -n "$UDID" ] || { echo "::error::nenhum Simulador de iPhone disponível nesta máquina"; exit 1; }
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl list devices booted
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      # `set +e`: o GitHub roda o passo com `bash -e`, e o fluxo que falha sairia antes de
+      # tirar a foto final e a hierarquia final — justamente a rodada que mais precisa delas.
+      - name: Rodada no Simulador de iPhone
+        env:
+          ENDERECO: ${{ inputs.endereco }}
+          PASTA: ${{ inputs.pasta }}
+        run: |
+          set +e -u
+          mkdir -p resultado/iphone
+          sleep 2
+          xcrun simctl openurl "$UDID" "$ENDERECO" || true
+          maestro --device "$UDID" test -e ENDERECO="$ENDERECO" -e NAVEGADOR=com.apple.mobilesafari \
+            --test-output-dir resultado/iphone \
+            --format junit --output resultado/iphone/relatorio.xml "$PASTA"
+          codigo=$?
+          xcrun simctl io "$UDID" screenshot resultado/iphone/tela-final.png || true
+          # Hierarquia final, com limite de 60 s (o macOS não tem `timeout`): travar aqui não pode
+          # custar as fotos, que só sobem se o job não for cancelado.
+          maestro --device "$UDID" hierarchy > resultado/iphone/hierarquia-final.json 2>/dev/null &
+          pid=$!
+          for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+          kill "$pid" 2>/dev/null || true
+          exit $codigo
+
+      - name: Guardar as fotos do iPhone
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: teste-em-celular-iphone
+          path: resultado/iphone
+          if-no-files-found: warn
+          retention-days: 7
