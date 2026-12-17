@@ -162,7 +162,13 @@ name: abrir-e-instalar
       - assertVisible:
           text: "SONDA-tela-de-adicionar"
           optional: true
-      # f) A tela «Add to Home Screen» tem o botão «Add» no alto, à direita.
+      # f) A tela «Add to Home Screen» tem o botão «Add» no alto, à direita. ⚠ Num Simulador novo, o
+      #    campo do nome abre o teclado com a apresentação «Speed up your typing…» por cima de
+      #    tudo (o Maestro só enxerga ela): «Continue» fecha (rodada 5 do laboratório).
+      - tapOn:
+          text: "Continue"
+          optional: true
+      - takeScreenshot: 2c2-sem-a-apresentacao-do-teclado
       - tapOn:
           text: "Add"
       - waitForAnimationToEnd
