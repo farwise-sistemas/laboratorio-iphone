@@ -104,7 +104,12 @@ jobs:
             --format junit --output resultado/iphone/relatorio.xml "$PASTA"
           codigo=$?
           xcrun simctl io "$UDID" screenshot resultado/iphone/tela-final.png || true
-          maestro --device "$UDID" hierarchy > resultado/iphone/hierarquia-final.json 2>/dev/null || true
+          # Hierarquia final, com limite de 60 s (o macOS não tem `timeout`): travar aqui não pode
+          # custar as fotos, que só sobem se o job não for cancelado.
+          maestro --device "$UDID" hierarchy > resultado/iphone/hierarquia-final.json 2>/dev/null &
+          pid=$!
+          for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+          kill "$pid" 2>/dev/null || true
           exit $codigo
 
       - name: Guardar as fotos do iPhone
