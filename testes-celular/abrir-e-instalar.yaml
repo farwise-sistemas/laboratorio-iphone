@@ -14,8 +14,8 @@
 #
 # ⚠ Textos dos menus em inglês (o idioma das máquinas do GitHub). O Chrome já mudou o nome
 # do item de instalar mais de uma vez; a barra vertical aceita qualquer um dos rótulos.
-# ⚠ No Safari do iOS 26 o Compartilhar pode estar dentro do menu «…» (leiaute compacto):
-# por isso o toque no menu é opcional, e há fotos no meio para ver os rótulos se falhar.
+# ⚠ No Safari do iOS 26 o Compartilhar fica dentro do menu «⋯» (leiaute compacto); o bloco do
+# iPhone, abaixo, explica cada passo (provado em 17/12/2026, Issue #765).
 # A abertura (e a tradução do Chrome) está em `comum/abrir-o-app.yaml`.
 #
 # ⚠ NOME DO ÍCONE (Farol, 16/12/2026): no iPhone, a meta `apple-mobile-web-app-title` da página
@@ -53,37 +53,36 @@ name: abrir-e-instalar
           text: "Add to home screen|Add"
           optional: true
 
-# 2. Instalar na tela inicial — iPhone (Safari, iOS 26) — RODADA DE EXPLORAÇÃO DO LABORATÓRIO
+# 2. Instalar na tela inicial — iPhone (Safari, iOS 26)
 #
-# O que as provas de 16/12/2026 mostraram (FarWise, Farol, SIS): o toque em «Share» passa,
-# mas a folha do Compartilhar às vezes já some na foto seguinte, e o toque no RÓTULO
-# «View More» fecha a folha. Hipótese principal: no PRIMEIRO acesso a página recarrega
-# sozinha (o service worker assume) e a recarga fecha a folha e o menu do Safari — o mesmo
-# que fechava o menu do Chrome no Android. Por isso esta rodada: reabre o endereço (agora
-# com o service worker no controle), espera, e só então abre o Compartilhar.
-#
-# As «SONDAS» são conferências de um texto que não existe, opcionais: ficam em aviso e o
-# Maestro grava a foto e a HIERARQUIA DE TELA daquele instante (screen-hierarchy/), com os
-# rótulos, os ids e as posições — é dela que sai o toque certo da rodada seguinte.
+# PROVADO no laboratório público de iPhone em 17/12/2026 (farwise#765): ícone «FarWise OS» na
+# Tela de Início e o app reaberto por ele. Em linguagem simples, as armadilhas que cada passo
+# contorna (fotos e hierarquias no laboratório):
+#   • a folha do Compartilhar e a tela «Add to Home Screen» vêm de OUTRO processo do iOS e às
+#     vezes demoram ou empacam em branco: o fluxo espera o conteúdo e, empacada, fecha e reabre;
+#   • a lista curta da folha não tem «Add to Home Screen»: deslizar a folha para cima revela;
+#   • com o TECLADO aberto (o campo do nome), o Maestro só enxerga o teclado — o «Add» some da
+#     hierarquia, embora esteja azul na foto. A tecla «done» do teclado confirma a adição;
+#   • um «Add» DESLIGADO (tela ainda em branco) aceita o toque sem criar nada: só vale ligado.
 - runFlow:
     when:
       platform: iOS
     commands:
-      # a) Segunda abertura, depois da recarga do primeiro acesso, e uma pausa de 5 s.
+      # a) Segunda abertura (a primeira pode recarregar a página quando o service worker assume)
+      #    e uma espera de até 5 s por um texto que não existe — é só uma pausa.
       - runFlow: comum/abrir-o-app.yaml
       - extendedWaitUntil:
-          visible: "SONDA-pausa-depois-da-segunda-abertura"
+          visible: "PAUSA-DE-5-SEGUNDOS"
           timeout: 5000
           optional: true
-      # b) Menu «⋯» → «Share», esperando a folha de verdade (até 3 tentativas).
+      # b) Menu «⋯» → «Share», esperando a folha de verdade (até 4 tentativas).
       - retry:
           maxRetries: 3
           commands:
             - tapOn:
                 id: "xmark.circle.fill"
                 optional: true
-            # Folha aberta mas TRAVADA em branco (rodada 13: 2 min sem o conteúdo, que vem de outro
-            # processo; nas rodadas 5 e 8 ele veio): fecha tocando fora dela, no alto, e abre de novo.
+            # Folha aberta mas TRAVADA em branco: fecha tocando fora dela, no alto, e abre de novo.
             - runFlow:
                 when:
                   visible:
@@ -99,7 +98,7 @@ name: abrir-e-instalar
                 timeout: 5000
             - takeScreenshot: 2a-menu-do-safari
             # `waitToSettleTimeoutMs`: o toque não fica esperando a tela «assentar» — com a folha
-            # empacada, a espera padrão travou o motorista até o fim do job (rodada 14).
+            # empacada, a espera padrão travou o motorista até o fim do job.
             - tapOn:
                 text: "Share"
                 waitToSettleTimeoutMs: 3000
@@ -107,11 +106,7 @@ name: abrir-e-instalar
                 visible: "View More|Add to Home Screen"
                 timeout: 25000
       - takeScreenshot: 2b-compartilhar
-      - assertVisible:
-          text: "SONDA-folha-aberta"
-          optional: true
-      # c) Mais ações: 1ª tentativa, deslizar a folha para CIMA (expande a lista inteira,
-      #    sem tocar em «View More»).
+      # c) Deslizar a folha para CIMA revela a lista inteira (sem tocar em «View More», que fecha).
       - runFlow:
           when:
             notVisible: "Add to Home Screen"
@@ -121,11 +116,7 @@ name: abrir-e-instalar
                 end: "50%, 15%"
                 duration: 600
             - waitForAnimationToEnd
-            - takeScreenshot: 2b2-folha-puxada-para-cima
-            - assertVisible:
-                text: "SONDA-depois-de-puxar"
-                optional: true
-      # d) Se a folha fechou, reabre e tenta de novo pelo deslizar.
+      # d) Se a folha fechou, reabre e desliza de novo.
       - runFlow:
           when:
             notVisible: "Add to Home Screen|View More|Copy"
@@ -141,45 +132,36 @@ name: abrir-e-instalar
                 visible: "View More|Add to Home Screen"
                 timeout: 10000
                 optional: true
-            - takeScreenshot: 2b4-folha-reaberta
             - swipe:
                 start: "50%, 75%"
                 end: "50%, 10%"
                 duration: 900
             - waitForAnimationToEnd
-            - takeScreenshot: 2b5-folha-reaberta-puxada
-            - assertVisible:
-                text: "SONDA-folha-reaberta"
-                optional: true
       - scrollUntilVisible:
           element:
             text: "Add to Home Screen"
           direction: DOWN
           optional: true
+      - takeScreenshot: 2b2-folha-inteira
       - tapOn: "Add to Home Screen"
-      # e) A tela «Add to Home Screen» tem o botão «Add» no alto, à direita. Ela também vem de
-      #    outro processo e pode demorar: na rodada 8 (Mac Intel) o miolo ainda estava EM BRANCO e
-      #    o «Add» DESLIGADO (enabled=false) — o toque «passou» e nada foi criado. Por isso espera
-      #    o miolo (ou a apresentação do teclado, que cobre tudo) antes de seguir.
+      # e) Tela «Add to Home Screen»: espera o miolo (ou a apresentação do teclado, que cobre tudo).
       - extendedWaitUntil:
           visible: "Continue|Open as Web App"
           timeout: 60000
           optional: true
       - takeScreenshot: 2c-adicionar
-      # ⚠ Num Simulador novo, o campo do nome abre o teclado com a apresentação «Speed up your
-      #    typing…» por cima de tudo (o Maestro só enxerga ela): «Continue» fecha (rodada 5).
+      # Num Simulador novo, o teclado abre com a apresentação «Speed up your typing…» por cima de
+      # tudo: «Continue» fecha.
       - tapOn:
           text: "Continue"
           optional: true
-      # ⚠ Com o teclado aberto, o Maestro só enxerga o TECLADO (a tela de adicionar some da
-      #    hierarquia), embora o «Add» esteja azul e ligado na foto (rodada 1 da w9). Fecha o
-      #    teclado pela tecla «done»; se ainda estiver coberto, toca no ponto do «Add».
+      # A tecla «done» do teclado confirma a adição (prova de 17/12/2026).
       - tapOn:
           id: "Done"
           optional: true
       - waitForAnimationToEnd
-      - takeScreenshot: 2c2-sem-teclado
-      # O «Add» só vale LIGADO.
+      # Se a tela de adicionar ainda estiver aberta: o «Add», só LIGADO; ainda coberta pelo
+      # teclado, o ponto do «Add» (alto, à direita).
       - runFlow:
           when:
             visible:
@@ -196,8 +178,7 @@ name: abrir-e-instalar
           commands:
             - tapOn:
                 point: "88%,12%"
-      # g) Depois do «Add» o iOS fecha a folha e mostra a Tela de Início sozinho, com o ícone
-      #    novo. Apertar «Home» cedo (rodada 8) caiu na página 2, sem o ícone: espera a folha sumir.
+      # f) Depois de adicionar, o iOS fecha a tela e mostra a Tela de Início com o ícone novo.
       - extendedWaitUntil:
           notVisible: "Add to Home Screen"
           timeout: 20000
@@ -211,6 +192,7 @@ name: abrir-e-instalar
           commands:
             - pressKey: Home
             - waitForAnimationToEnd
+      # O ícone entra na primeira página com lugar: procura nas vizinhas.
       - runFlow:
           when:
             notVisible: "FarWise OS"
@@ -228,20 +210,13 @@ name: abrir-e-instalar
                 direction: LEFT
             - waitForAnimationToEnd
       - takeScreenshot: 3-tela-de-inicio
-      - assertVisible:
-          text: "SONDA-tela-de-inicio"
-          optional: true
-      # h) Reabrir o app pelo ícone.
+      # g) Reabrir o app pelo ícone: a saudação do Painel prova que o app instalado abriu.
       - tapOn: "FarWise OS"
       - waitForAnimationToEnd
-      - takeScreenshot: 4-reaberto-pelo-icone
       - extendedWaitUntil:
           visible: "Bom dia!|Boa tarde!|Boa noite!"
           timeout: 30000
-      - takeScreenshot: 4b-saudacao-no-app-instalado
-      - assertVisible:
-          text: "SONDA-reaberto-pelo-icone"
-          optional: true
+      - takeScreenshot: 4-reaberto-pelo-icone
 
 - waitForAnimationToEnd
 - takeScreenshot: 9-fim

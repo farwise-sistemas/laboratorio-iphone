@@ -6,7 +6,7 @@ name: iPhone (Simulador)
 # `testes-celular/`, copiados do repositório do FarWise) e guarda as fotos como artefato.
 #
 #   gh workflow run iphone.yml -R farwise-sistemas/laboratorio-iphone --ref main \
-#     -f endereco=https://os.farwise.com.br -f pasta=testes-celular
+#     -f endereco=https://os.farwise.com.br -f pasta=testes-celular [-f maquina=macos-26-intel]
 #
 # ⚠ REPOSITÓRIO PÚBLICO: tudo o que a rodada devolve (foto, registro, endereço) fica público.
 # Por isso este roteiro NÃO recebe segredo nem variável de conta, e só aceita os endereços
@@ -32,6 +32,14 @@ on:
         required: true
         default: testes-celular
         type: string
+      maquina:
+        description: "Mac do GitHub: macos-26 (arm64, mais rápido) ou macos-26-intel (se faltar arm64)"
+        required: true
+        default: macos-26
+        type: choice
+        options:
+          - macos-26
+          - macos-26-intel
 
 permissions:
   contents: read
@@ -44,11 +52,10 @@ concurrency:
 jobs:
   iphone:
     name: iPhone
-    # ⚠ PROVA (17/12/2026): o Mac arm64 ficou sem máquina em 4 de 7 disparos («capacity
-    # constraints»), mas no Mac Intel as telas que vêm de outro processo (a folha do Compartilhar,
-    # a tela de adicionar) empacaram em branco 3 vezes em 5. Preferir o arm64; Intel só se faltar.
-    # (w9, 17/12/2026: o arm64 ficou sem máquina 3 vezes em 4 disparos; esta rodada vai no Intel.)
-    runs-on: macos-26-intel
+    # O Mac arm64 é mais rápido, mas às vezes fica sem máquina («capacity constraints», 17/12/2026:
+    # 6 de 11 disparos); aí o Claude dispara de novo com `-f maquina=macos-26-intel`. A lista de
+    # opções é fechada (tipo `choice`): o disparo não escolhe outra máquina.
+    runs-on: ${{ inputs.maquina }}
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
