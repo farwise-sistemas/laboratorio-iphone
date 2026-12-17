@@ -1,0 +1,15 @@
+# Configuração da pasta de fluxos do Maestro (não é um fluxo).
+#
+# A ordem é fixa de propósito: sem ela o Maestro não garante ordem nenhuma, e o
+# `abrir-e-instalar` tem de rodar por ÚLTIMO — depois de instalado, o endereço pode passar
+# a abrir o app instalado em vez do navegador, e os outros fluxos provariam outra coisa.
+# Os nomes são os do campo `name:` de cada fluxo (iguais ao nome do arquivo).
+# `continueOnFailure: true`: um fluxo que falha não impede os seguintes de rodar.
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - reabrir-sem-internet
+    - tela-principal
+    - abrir-e-instalar

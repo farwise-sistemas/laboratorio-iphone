@@ -1,0 +1,49 @@
+# Parte comum dos fluxos: abre o endereço e espera o Painel do FarWise OS terminar de abrir.
+#
+# Em linguagem simples, as duas armadilhas que a primeira rodada (16/12/2026, Issue #763)
+# mostrou e que este arquivo contorna:
+#   • a palavra «Painel» NÃO prova que o app abriu: o item «Painel» da barra de baixo
+#     aparece já na casca, com o app ainda em «Abrindo o sistema…». Prova é a SAUDAÇÃO do
+#     Painel («Bom dia!», «Boa tarde!», «Boa noite!»), que só aparece com ele montado;
+#   • o Chrome do emulador está em inglês e TRADUZ a página sozinho (a barra «Portuguese |
+#     English» embaixo). Traduzida, nenhum texto em português casa e a barra cobre a barra de
+#     baixo do app. Por isso: espera a saudação em qualquer das duas línguas, toca em
+#     «Portuguese» (desfaz a tradução), fecha a barra e espera a saudação em português.
+#
+# ⚠ ANDROID: o `openLink` sozinho às vezes deixou o celular na TELA INICIAL (Farol, 16/12/2026,
+# duas vezes em três, depois do fluxo de entrar). No Android abre-se com `browser: true`, que
+# manda o endereço ao Chrome pelo nome do pacote — EM PROVA (Farol): se o celular ainda cair
+# na tela inicial, a espera abaixo falha e tira a foto. No iPhone a abertura é a de antes.
+#
+# Quem chama: os fluxos desta pasta, com `runFlow: comum/abrir-o-app.yaml`.
+appId: ${NAVEGADOR}
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink:
+          link: ${ENDERECO}
+          browser: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: ${ENDERECO}
+- extendedWaitUntil:
+    visible: "Bom dia!|Boa tarde!|Boa noite!|Good (morning|afternoon|evening|night|day)!?"
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "Portuguese"
+          optional: true
+      - tapOn:
+          id: "com.android.chrome:id/infobar_close_button"
+          optional: true
+- extendedWaitUntil:
+    visible: "Bom dia!|Boa tarde!|Boa noite!"
+    timeout: 15000
+- waitForAnimationToEnd
