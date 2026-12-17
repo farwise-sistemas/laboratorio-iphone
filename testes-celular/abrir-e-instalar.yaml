@@ -170,6 +170,23 @@ name: abrir-e-instalar
             - tapOn:
                 text: "Add"
                 enabled: true
+      # ⚠ Às vezes a tela de adicionar fica INVISÍVEL ao Maestro: pronta na foto, sem teclado, mas
+      #    a hierarquia vazia — nem o «⋯» do Safari (rodada 8 da w9, Mac Intel; nem o «Home» a
+      #    fechou). Só nesse caso — sem o «⋯» do Safari, sem a Tela de Início («Search», o ícone)
+      #    e sem o app — toca no ponto do «Add» (alto, à direita; iPhone de 402 × 874 pontos).
+      - runFlow:
+          when:
+            notVisible:
+              id: "MoreMenuButton"
+          commands:
+            - runFlow:
+                when:
+                  notVisible: "Search|FarWise OS|Bom dia!|Boa tarde!|Boa noite!"
+                commands:
+                  - takeScreenshot: 2c3-tela-invisivel-ao-maestro
+                  - tapOn:
+                      point: "88%,12%"
+                  - waitForAnimationToEnd
       # f) Depois de adicionar, o iOS fecha a tela e mostra a Tela de Início com o ícone novo.
       - extendedWaitUntil:
           notVisible: "Add to Home Screen"
