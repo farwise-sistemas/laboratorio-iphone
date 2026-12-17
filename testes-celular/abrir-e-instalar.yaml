@@ -98,7 +98,11 @@ name: abrir-e-instalar
                 visible: "Share"
                 timeout: 5000
             - takeScreenshot: 2a-menu-do-safari
-            - tapOn: "Share"
+            # `waitToSettleTimeoutMs`: o toque não fica esperando a tela «assentar» — com a folha
+            # empacada, a espera padrão travou o motorista até o fim do job (rodada 14).
+            - tapOn:
+                text: "Share"
+                waitToSettleTimeoutMs: 3000
             - extendedWaitUntil:
                 visible: "View More|Add to Home Screen"
                 timeout: 25000
@@ -121,22 +125,7 @@ name: abrir-e-instalar
             - assertVisible:
                 text: "SONDA-depois-de-puxar"
                 optional: true
-      # d) 2ª tentativa: o botão REDONDO de «View More» (acima do rótulo), se a folha ainda
-      #    está aberta.
-      - runFlow:
-          when:
-            visible: "View More"
-            notVisible: "Add to Home Screen"
-          commands:
-            - tapOn:
-                text: "View More"
-                index: 0
-            - waitForAnimationToEnd
-            - takeScreenshot: 2b3-depois-de-view-more
-            - assertVisible:
-                text: "SONDA-depois-de-view-more"
-                optional: true
-      # e) Se a folha fechou, reabre e tenta de novo pelo deslizar.
+      # d) Se a folha fechou, reabre e tenta de novo pelo deslizar.
       - runFlow:
           when:
             notVisible: "Add to Home Screen|View More|Copy"
@@ -146,6 +135,7 @@ name: abrir-e-instalar
                 optional: true
             - tapOn:
                 text: "Share"
+                waitToSettleTimeoutMs: 3000
                 optional: true
             - extendedWaitUntil:
                 visible: "View More|Add to Home Screen"
@@ -167,20 +157,30 @@ name: abrir-e-instalar
           direction: DOWN
           optional: true
       - tapOn: "Add to Home Screen"
-      - waitForAnimationToEnd
-      - takeScreenshot: 2c-adicionar
-      - assertVisible:
-          text: "SONDA-tela-de-adicionar"
+      # e) A tela «Add to Home Screen» tem o botão «Add» no alto, à direita. Ela também vem de
+      #    outro processo e pode demorar: na rodada 8 (Mac Intel) o miolo ainda estava EM BRANCO e
+      #    o «Add» DESLIGADO (enabled=false) — o toque «passou» e nada foi criado. Por isso espera
+      #    o miolo (ou a apresentação do teclado, que cobre tudo) antes de seguir.
+      - extendedWaitUntil:
+          visible: "Continue|Open as Web App"
+          timeout: 60000
           optional: true
-      # f) A tela «Add to Home Screen» tem o botão «Add» no alto, à direita. ⚠ Num Simulador novo, o
-      #    campo do nome abre o teclado com a apresentação «Speed up your typing…» por cima de
-      #    tudo (o Maestro só enxerga ela): «Continue» fecha (rodada 5 do laboratório).
+      - takeScreenshot: 2c-adicionar
+      # ⚠ Num Simulador novo, o campo do nome abre o teclado com a apresentação «Speed up your
+      #    typing…» por cima de tudo (o Maestro só enxerga ela): «Continue» fecha (rodada 5).
       - tapOn:
           text: "Continue"
           optional: true
-      - takeScreenshot: 2c2-sem-a-apresentacao-do-teclado
+      # O «Add» só vale LIGADO.
+      - extendedWaitUntil:
+          visible:
+            text: "Add"
+            enabled: true
+          timeout: 30000
+      - takeScreenshot: 2c2-pronto-para-adicionar
       - tapOn:
           text: "Add"
+          enabled: true
       # g) Depois do «Add» o iOS fecha a folha e mostra a Tela de Início sozinho, com o ícone
       #    novo. Apertar «Home» cedo (rodada 8) caiu na página 2, sem o ícone: espera a folha sumir.
       - extendedWaitUntil:

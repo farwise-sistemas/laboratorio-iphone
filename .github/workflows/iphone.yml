@@ -44,9 +44,10 @@ concurrency:
 jobs:
   iphone:
     name: iPhone
-    # ⚠ PROVA (17/12/2026): o Mac arm64 padrão ficou sem máquina em 4 de 7 disparos («capacity
-    # constraints»); testando o Mac Intel padrão, mesma versão do macOS.
-    runs-on: macos-26-intel
+    # ⚠ PROVA (17/12/2026): o Mac arm64 ficou sem máquina em 4 de 7 disparos («capacity
+    # constraints»), mas no Mac Intel as telas que vêm de outro processo (a folha do Compartilhar,
+    # a tela de adicionar) empacaram em branco 3 vezes em 5. Preferir o arm64; Intel só se faltar.
+    runs-on: macos-26
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
