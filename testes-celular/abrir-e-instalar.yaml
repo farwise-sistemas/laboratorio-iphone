@@ -80,6 +80,9 @@ name: abrir-e-instalar
           maxRetries: 2
           commands:
             - tapOn:
+                id: "xmark.circle.fill"
+                optional: true
+            - tapOn:
                 id: "MoreMenuButton"
             - extendedWaitUntil:
                 visible: "Share"
