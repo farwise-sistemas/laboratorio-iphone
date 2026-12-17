@@ -171,16 +171,43 @@ name: abrir-e-instalar
       - takeScreenshot: 2c2-sem-a-apresentacao-do-teclado
       - tapOn:
           text: "Add"
+      # g) Depois do «Add» o iOS fecha a folha e mostra a Tela de Início sozinho, com o ícone
+      #    novo. Apertar «Home» cedo (rodada 8) caiu na página 2, sem o ícone: espera a folha sumir.
+      - extendedWaitUntil:
+          notVisible: "Add to Home Screen"
+          timeout: 20000
+          optional: true
       - waitForAnimationToEnd
       - takeScreenshot: 2-instalado
-      # g) A Tela de Início: o ícone, e reabrir o app por ele.
-      - pressKey: Home
-      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            notVisible: "FarWise OS"
+          commands:
+            - pressKey: Home
+            - waitForAnimationToEnd
+      - runFlow:
+          when:
+            notVisible: "FarWise OS"
+          commands:
+            - swipe:
+                direction: RIGHT
+            - waitForAnimationToEnd
+      - runFlow:
+          when:
+            notVisible: "FarWise OS"
+          commands:
+            - swipe:
+                direction: LEFT
+            - swipe:
+                direction: LEFT
+            - waitForAnimationToEnd
       - takeScreenshot: 3-tela-de-inicio
       - assertVisible:
           text: "SONDA-tela-de-inicio"
           optional: true
+      # h) Reabrir o app pelo ícone.
       - tapOn: "FarWise OS"
+      - waitForAnimationToEnd
       - extendedWaitUntil:
           visible: "Bom dia!|Boa tarde!|Boa noite!"
           timeout: 30000
