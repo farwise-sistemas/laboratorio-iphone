@@ -107,10 +107,16 @@ jobs:
           # Aquece o Safari (abrir o endereço direto estourou o tempo na rodada 1) e espera.
           xcrun simctl launch "$UDID" com.apple.mobilesafari || true
           sleep 20
-          maestro --device "$UDID" test -e ENDERECO="$ENDERECO" -e NAVEGADOR=com.apple.mobilesafari \
-            --test-output-dir resultado/iphone \
-            --format junit --output resultado/iphone/relatorio.xml "$PASTA"
-          codigo=$?
+          # O motorista do Maestro às vezes não sobe no Mac público («iOS driver not ready», w9
+          # rodada 3): só nesse caso, uma segunda tentativa.
+          for tentativa in 1 2; do
+            maestro --device "$UDID" test -e ENDERECO="$ENDERECO" -e NAVEGADOR=com.apple.mobilesafari \
+              --test-output-dir resultado/iphone \
+              --format junit --output resultado/iphone/relatorio.xml "$PASTA" 2>&1 | tee resultado/iphone/maestro-$tentativa.txt
+            codigo=${PIPESTATUS[0]}
+            grep -q "driver not ready in time" resultado/iphone/maestro-$tentativa.txt || break
+            echo "::warning::motorista do Maestro não subiu (tentativa $tentativa)"
+          done
           xcrun simctl io "$UDID" screenshot resultado/iphone/tela-final.png || true
           # Hierarquia final, com limite de 60 s (o macOS não tem `timeout`): travar aqui não pode
           # custar as fotos, que só sobem se o job não for cancelado.
