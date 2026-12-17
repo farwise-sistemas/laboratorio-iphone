@@ -77,28 +77,31 @@ name: abrir-e-instalar
           optional: true
       # b) Menu «⋯» → «Share», esperando a folha de verdade (até 3 tentativas).
       - retry:
-          maxRetries: 2
+          maxRetries: 3
           commands:
             - tapOn:
                 id: "xmark.circle.fill"
                 optional: true
-            # A folha já aberta, ainda carregando (em branco), não é motivo para outro «⋯»
-            # (rodada 11: no Mac Intel o conteúdo da folha demorou mais de 10 s).
+            # Folha aberta mas TRAVADA em branco (rodada 13: 2 min sem o conteúdo, que vem de outro
+            # processo; nas rodadas 5 e 8 ele veio): fecha tocando fora dela, no alto, e abre de novo.
             - runFlow:
                 when:
-                  notVisible:
+                  visible:
                     id: "ActivityListView"
                 commands:
                   - tapOn:
-                      id: "MoreMenuButton"
-                  - extendedWaitUntil:
-                      visible: "Share"
-                      timeout: 5000
-                  - takeScreenshot: 2a-menu-do-safari
-                  - tapOn: "Share"
+                      point: "50%,8%"
+                  - waitForAnimationToEnd
+            - tapOn:
+                id: "MoreMenuButton"
+            - extendedWaitUntil:
+                visible: "Share"
+                timeout: 5000
+            - takeScreenshot: 2a-menu-do-safari
+            - tapOn: "Share"
             - extendedWaitUntil:
                 visible: "View More|Add to Home Screen"
-                timeout: 40000
+                timeout: 25000
       - takeScreenshot: 2b-compartilhar
       - assertVisible:
           text: "SONDA-folha-aberta"
