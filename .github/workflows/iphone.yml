@@ -44,7 +44,9 @@ concurrency:
 jobs:
   iphone:
     name: iPhone
-    runs-on: macos-26
+    # ⚠ PROVA (17/12/2026): o Mac arm64 padrão ficou sem máquina em 4 de 7 disparos («capacity
+    # constraints»); testando o Mac Intel padrão, mesma versão do macOS.
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
