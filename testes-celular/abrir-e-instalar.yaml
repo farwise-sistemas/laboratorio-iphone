@@ -160,8 +160,7 @@ name: abrir-e-instalar
           id: "Done"
           optional: true
       - waitForAnimationToEnd
-      # Se a tela de adicionar ainda estiver aberta: o «Add», só LIGADO; ainda coberta pelo
-      # teclado, o ponto do «Add» (alto, à direita).
+      # Se a tela de adicionar ainda estiver aberta: o «Add», só LIGADO.
       - runFlow:
           when:
             visible:
@@ -171,13 +170,6 @@ name: abrir-e-instalar
             - tapOn:
                 text: "Add"
                 enabled: true
-      - runFlow:
-          when:
-            visible:
-              id: "inputView"
-          commands:
-            - tapOn:
-                point: "88%,12%"
       # f) Depois de adicionar, o iOS fecha a tela e mostra a Tela de Início com o ícone novo.
       - extendedWaitUntil:
           notVisible: "Add to Home Screen"
@@ -185,13 +177,11 @@ name: abrir-e-instalar
           optional: true
       - waitForAnimationToEnd
       - takeScreenshot: 2-instalado
-      # Ainda no Safari (o cabeçalho do app também diz «FarWise OS»)? Então «Home».
-      - runFlow:
-          when:
-            visible: "Add to Home Screen|DEMONSTRAÇÃO|.*os.farwise.com.br.*"
-          commands:
-            - pressKey: Home
-            - waitForAnimationToEnd
+      # «Home» sempre: se a adição falhou em silêncio, o Safari ainda estaria aberto e o
+      # cabeçalho do app também diz «FarWise OS» (o toque abaixo pegaria ele — falso verde). Já
+      # na Tela de Início, o «Home» só volta à primeira página; os deslizes abaixo procuram.
+      - pressKey: Home
+      - waitForAnimationToEnd
       # O ícone entra na primeira página com lugar: procura nas vizinhas.
       - runFlow:
           when:
@@ -210,12 +200,18 @@ name: abrir-e-instalar
                 direction: LEFT
             - waitForAnimationToEnd
       - takeScreenshot: 3-tela-de-inicio
-      # g) Reabrir o app pelo ícone: a saudação do Painel prova que o app instalado abriu.
+      # g) Reabrir o app pelo ícone. Prova de que é a Tela de Início, e não o Safari: o «⋯» do
+      #    Safari (MoreMenuButton) não está à vista.
+      - assertNotVisible:
+          id: "MoreMenuButton"
       - tapOn: "FarWise OS"
       - waitForAnimationToEnd
       - extendedWaitUntil:
           visible: "Bom dia!|Boa tarde!|Boa noite!"
           timeout: 30000
+      # A saudação prova que o app abriu; sem o «⋯» do Safari, que abriu como app instalado.
+      - assertNotVisible:
+          id: "MoreMenuButton"
       - takeScreenshot: 4-reaberto-pelo-icone
 
 - waitForAnimationToEnd

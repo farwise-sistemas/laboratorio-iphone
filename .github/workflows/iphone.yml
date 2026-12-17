@@ -55,7 +55,7 @@ jobs:
     # O Mac arm64 é mais rápido, mas às vezes fica sem máquina («capacity constraints», 17/12/2026:
     # 6 de 11 disparos); aí o Claude dispara de novo com `-f maquina=macos-26-intel`. A lista de
     # opções é fechada (tipo `choice`): o disparo não escolhe outra máquina.
-    runs-on: ${{ inputs.maquina }}
+    runs-on: ${{ inputs.maquina == 'macos-26-intel' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -133,8 +133,9 @@ jobs:
           kill "$pid" 2>/dev/null || true
           exit $codigo
 
+      # `always()`: também quando o job estoura o tempo — é a rodada que mais precisa das fotos.
       - name: Guardar as fotos do iPhone
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: teste-em-celular-iphone
