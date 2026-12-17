@@ -171,16 +171,31 @@ name: abrir-e-instalar
       - tapOn:
           text: "Continue"
           optional: true
-      # O «Add» só vale LIGADO.
-      - extendedWaitUntil:
-          visible:
-            text: "Add"
-            enabled: true
-          timeout: 30000
-      - takeScreenshot: 2c2-pronto-para-adicionar
+      # ⚠ Com o teclado aberto, o Maestro só enxerga o TECLADO (a tela de adicionar some da
+      #    hierarquia), embora o «Add» esteja azul e ligado na foto (rodada 1 da w9). Fecha o
+      #    teclado pela tecla «done»; se ainda estiver coberto, toca no ponto do «Add».
       - tapOn:
-          text: "Add"
-          enabled: true
+          id: "Done"
+          optional: true
+      - waitForAnimationToEnd
+      - takeScreenshot: 2c2-sem-teclado
+      # O «Add» só vale LIGADO.
+      - runFlow:
+          when:
+            visible:
+              text: "Add"
+              enabled: true
+          commands:
+            - tapOn:
+                text: "Add"
+                enabled: true
+      - runFlow:
+          when:
+            visible:
+              id: "inputView"
+          commands:
+            - tapOn:
+                point: "88%,12%"
       # g) Depois do «Add» o iOS fecha a folha e mostra a Tela de Início sozinho, com o ícone
       #    novo. Apertar «Home» cedo (rodada 8) caiu na página 2, sem o ícone: espera a folha sumir.
       - extendedWaitUntil:
@@ -219,11 +234,11 @@ name: abrir-e-instalar
       # h) Reabrir o app pelo ícone.
       - tapOn: "FarWise OS"
       - waitForAnimationToEnd
+      - takeScreenshot: 4-reaberto-pelo-icone
       - extendedWaitUntil:
           visible: "Bom dia!|Boa tarde!|Boa noite!"
           timeout: 30000
-          optional: true
-      - takeScreenshot: 4-reaberto-pelo-icone
+      - takeScreenshot: 4b-saudacao-no-app-instalado
       - assertVisible:
           text: "SONDA-reaberto-pelo-icone"
           optional: true
