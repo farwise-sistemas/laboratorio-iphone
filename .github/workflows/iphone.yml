@@ -94,11 +94,15 @@ jobs:
         env:
           ENDERECO: ${{ inputs.endereco }}
           PASTA: ${{ inputs.pasta }}
+          # O Simulador recém-ligado do Mac público às vezes demora: com o padrão, o motorista
+          # do Maestro não ficou pronto a tempo (rodada 1 do laboratório, 17/12/2026).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: |
           set +e -u
           mkdir -p resultado/iphone
-          sleep 2
-          xcrun simctl openurl "$UDID" "$ENDERECO" || true
+          # Aquece o Safari (abrir o endereço direto estourou o tempo na rodada 1) e espera.
+          xcrun simctl launch "$UDID" com.apple.mobilesafari || true
+          sleep 20
           maestro --device "$UDID" test -e ENDERECO="$ENDERECO" -e NAVEGADOR=com.apple.mobilesafari \
             --test-output-dir resultado/iphone \
             --format junit --output resultado/iphone/relatorio.xml "$PASTA"
