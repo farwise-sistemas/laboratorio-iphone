@@ -82,17 +82,22 @@ name: abrir-e-instalar
             - tapOn:
                 id: "xmark.circle.fill"
                 optional: true
-            # Folha aberta mas TRAVADA em branco: fecha tocando fora dela, no alto, e abre de novo.
+            # Folha aberta mas TRAVADA em branco (`ShareSheet.RemoteContainerView` vazio): fecha pela
+            # região «dismiss popup» da própria folha e abre de novo.
             - runFlow:
                 when:
                   visible:
                     id: "ActivityListView"
                 commands:
                   - tapOn:
-                      point: "50%,8%"
+                      id: "PopoverDismissRegion"
+                      waitToSettleTimeoutMs: 3000
                   - waitForAnimationToEnd
+            # Sem esperar a tela «assentar»: depois de uma folha empacada, a espera padrão travou o
+            # motorista neste toque (rodada 10 da w9).
             - tapOn:
                 id: "MoreMenuButton"
+                waitToSettleTimeoutMs: 3000
             - extendedWaitUntil:
                 visible: "Share"
                 timeout: 5000
