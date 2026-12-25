@@ -1,0 +1,69 @@
+# Fluxo 7 — instalar o Cobranças e reabrir pelo ícone «Cobranças».
+#
+# O que ele prova, em linguagem simples: o Chrome oferece instalar o app, a instalação termina, e o
+# ícone «Cobranças» da tela inicial abre o app já instalado (a saudação do Painel aparece). Tem de
+# rodar por ÚLTIMO: depois de instalado, o endereço pode abrir o app instalado e não o navegador.
+#
+# Só Android por enquanto: no iPhone a instalação tem o roteiro de `testes-celular/abrir-e-instalar.yaml`
+# (Compartilhar → «Adicionar à Tela de Início»), a rodar na rodada agrupada do iPhone (Issue #1005).
+# ⚠ O nome do item de instalar do Chrome já mudou mais de uma vez: a barra vertical aceita os rótulos
+# conhecidos. O ícone é procurado na tela inicial e, se não estiver lá, na gaveta de apps.
+appId: ${NAVEGADOR}
+name: abrir-e-instalar
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: ../comum/boas-vindas-do-navegador.yaml
+      - runFlow: ../comum/abrir-o-app.yaml
+      - takeScreenshot: 1-aberto
+      # Na primeira visita a página pode recarregar e fechar o menu do Chrome: o `retry` abre o menu de novo.
+      - retry:
+          maxRetries: 2
+          commands:
+            - tapOn:
+                id: "com.android.chrome:id/menu_button"
+            - takeScreenshot: 2a-menu-do-chrome
+            - tapOn:
+                text: "Install app|Install and create shortcut|Add to [Hh]ome screen"
+      - takeScreenshot: 2b-dialogo-de-instalar
+      - tapOn:
+          text: "Install|Add"
+          optional: true
+      - tapOn:
+          text: "Add to home screen|Add"
+          optional: true
+      - waitForAnimationToEnd
+      # (rodada 4: a instalação do aplicativo leva alguns segundos e o ícone ainda não estava na tela inicial depois
+      # de 5 s; espera 25 s, que é uma pausa, pois este texto nunca aparece)
+      - extendedWaitUntil:
+          visible: "PAUSA-DE-25-SEGUNDOS"
+          timeout: 25000
+          optional: true
+      - takeScreenshot: 3-instalado
+      # reabrir pelo ícone
+      - pressKey: home
+      - waitForAnimationToEnd
+      - takeScreenshot: 4-tela-inicial
+      - runFlow:
+          when:
+            notVisible: "Cobranças"
+          commands:
+            - swipe:
+                start: "50%, 80%"
+                end: "50%, 20%"
+                duration: 500
+            - waitForAnimationToEnd
+            - takeScreenshot: 4b-gaveta-de-apps
+            # ainda não apareceu: mais uma espera de 25 s e uma segunda olhada na gaveta
+            - extendedWaitUntil:
+                visible: "Cobranças"
+                timeout: 25000
+                optional: true
+            - takeScreenshot: 4c-gaveta-depois-da-espera
+      - tapOn: "Cobranças"
+      - extendedWaitUntil:
+          visible: "Bom dia!|Boa tarde!|Boa noite!"
+          timeout: 30000
+      - takeScreenshot: 5-reaberto-pelo-icone

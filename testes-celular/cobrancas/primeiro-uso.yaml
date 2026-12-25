@@ -1,0 +1,79 @@
+# Fluxo 1 — o primeiro uso, sem «?nicho=» no endereço.
+#
+# O que ele prova, em linguagem simples: quem abre o FarWise Cobranças pela primeira vez, num
+# Chrome sem nada guardado, vê a tela «Vamos começar», escolhe o ramo, toca em «Começar» e chega ao
+# Painel já com as palavras do ramo (a barra de baixo diz «Inquilinos»). Tem de rodar PRIMEIRO:
+# depois da primeira escolha o aparelho já tem ramo e a tela não volta.
+#
+# Falta (de propósito): a chegada de quem JÁ É CLIENTE («Já sou cliente» / «Ativar»), que depende
+# da Issue #986 — ganha fluxo próprio quando ela estiver no ar.
+#
+# Variáveis: ENDERECO (o endereço do disparo; aqui só se usa a parte antes do «?») e NAVEGADOR.
+#
+# ⚠ SÓ ANDROID: no iPhone o roteiro (`.github/workflows/teste-em-celular.yml`) abre o endereço do disparo,
+# com `?nicho=`, ANTES do Maestro, e isso já grava o ramo: «Vamos começar» não apareceria. O corpo do
+# fluxo fica dentro de `when: platform: Android`.
+# ⚠ O ramo padrão do app já é aluguel: «Inquilinos» na barra não prova a ESCOLHA; a prova é a tela
+# «Vamos começar» ter aparecido e a saudação do Painel ter vindo depois do «Começar».
+appId: ${NAVEGADOR}
+name: primeiro-uso
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: ../comum/boas-vindas-do-navegador.yaml
+      - evalScript: ${output.base = ENDERECO.split('?')[0]}
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - openLink:
+                link: ${output.base}
+                browser: true
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - openLink: ${output.base}
+      # O Chrome do emulador está em inglês e pode oferecer traduzir a página (veja ../comum/abrir-o-app.yaml)
+      - extendedWaitUntil:
+          visible: "Vamos começar.*|Let.s .*"
+          timeout: 30000
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - tapOn:
+                text: "Portuguese"
+                optional: true
+            - tapOn:
+                id: "com.android.chrome:id/infobar_close_button"
+                optional: true
+      - extendedWaitUntil:
+          visible: "Vamos começar.*"
+          timeout: 15000
+      - takeScreenshot: 1-escolher-o-ramo
+
+      # ⚠ rodada 1 (23/12/2026): sem rolar antes, o toque caiu no título «Qual é o seu ramo…» e a tela
+      # pediu o ramo de novo; o ramo fica sob o botão flutuante «Novo contrato», por isso vai ao meio da tela
+      - scrollUntilVisible:
+          element:
+            text: "Aluguel de imóveis"
+          direction: DOWN
+          timeout: 20000
+          centerElement: true
+      - tapOn: "Aluguel de imóveis"
+      - takeScreenshot: 2-ramo-marcado
+      - scrollUntilVisible:
+          element:
+            text: "Começar"
+          direction: DOWN
+          timeout: 20000
+          centerElement: true
+      - tapOn: "Começar"
+      - extendedWaitUntil:
+          visible: "Bom dia!|Boa tarde!|Boa noite!"
+          timeout: 20000
+      - assertVisible: "Inquilinos"
+      - takeScreenshot: 3-painel-do-ramo

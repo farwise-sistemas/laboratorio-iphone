@@ -1,0 +1,23 @@
+# Parte comum: leva um campo para o MEIO da tela e toca nele (variável CAMPO, uma expressão regular do rótulo).
+# Por que existe (rodada 4, 23/12/2026): o campo aparecia «visível» colado na barra de baixo, e o toque caía no
+# botão «Hoje» da barra (a foto do teclado mostrava a tela «Cobrar hoje»). Centralizar o campo antes de tocar
+# resolve; a segunda rolagem (para cima) cobre o caso de o campo estar ACIMA (a tela volta ao topo quando o teclado fecha).
+appId: ${NAVEGADOR}
+---
+- scrollUntilVisible:
+    element:
+      text: "${CAMPO}"
+    direction: DOWN
+    timeout: 20000
+    speed: 80
+    centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "${CAMPO}"
+    direction: UP
+    timeout: 20000
+    speed: 40
+    centerElement: true
+    optional: true
+- tapOn: "${CAMPO}"

@@ -1,0 +1,84 @@
+# Fluxo 2 — a barra de baixo e o botão flutuante «Novo contrato».
+#
+# O que ele prova, em linguagem simples: na tela pequena a barra de baixo mostra Painel, Hoje, o
+# nome do ramo (aqui «Inquilinos»), Caixa e Mais; cada botão leva à tela certa; e o botão flutuante
+# «Novo contrato» NÃO cobre o botão que está no fim da tela (o fluxo rola o Painel até o fim e toca em
+# «Lançar despesa»: se o botão flutuante estivesse por cima, o toque abriria «Novo contrato»).
+#
+# Cada toque é conferido por um texto que só existe na tela de destino. O Maestro compara `text:` com
+# o texto INTEIRO do elemento, como expressão regular: o `.*` aceita o ícone que vem antes do nome.
+appId: ${NAVEGADOR}
+name: barra-e-botao
+---
+- runFlow: comum/com-exemplo.yaml
+- assertVisible: "Painel"
+- assertVisible: "Hoje"
+- assertVisible: "Inquilinos"
+- assertVisible: "Caixa"
+- assertVisible: "Mais"
+- takeScreenshot: 1-barra-de-baixo
+
+- tapOn: "Hoje"
+- extendedWaitUntil:
+    visible: ".*nunca manda nada sozinho.*"
+    timeout: 10000
+- takeScreenshot: 2-hoje
+
+- tapOn: "Inquilinos"
+- extendedWaitUntil:
+    visible: ".*Novo inquilino"
+    timeout: 10000
+- takeScreenshot: 3-inquilinos
+
+- tapOn: "Caixa"
+# («Entrou» é o primeiro cartão da tela; o botão «Lançar uma entrada avulsa» fica abaixo da dobra no celular)
+- extendedWaitUntil:
+    visible: "Entrou"
+    timeout: 10000
+- takeScreenshot: 4-caixa
+
+- tapOn: "Mais"
+- waitForAnimationToEnd
+- takeScreenshot: 5-menu-do-mais
+# o menu «Mais» é uma gaveta que rola: «Backup» fica abaixo de «Despesas», em «Sistema»
+- scrollUntilVisible:
+    element:
+      text: ".*Backup"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*Backup"
+- extendedWaitUntil:
+    visible: "Backup \\(cópia de segurança\\)"
+    timeout: 10000
+- takeScreenshot: 6-backup
+
+- tapOn: "Painel"
+- extendedWaitUntil:
+    visible: "Bom dia!|Boa tarde!|Boa noite!"
+    timeout: 10000
+# o botão flutuante «Novo contrato» não pode cobrir botão do fim do Painel: rola até o fim, tira a foto
+# (para um olho humano ver o botão flutuante sobre o fim da tela) e toca em «Lançar despesa» com ele
+# no meio da tela. O toque só prova que o botão é alcançável; QUE o flutuante não o cobre no fim da
+# página se confere pela foto 7.
+# (rodada 4: com a rolagem lenta padrão o fim do Painel não chegava em 20 s; speed 80 e mais prazo)
+- scrollUntilVisible:
+    element:
+      text: ".*Lançar despesa"
+    direction: DOWN
+    timeout: 60000
+    speed: 80
+- scroll
+- scroll
+- takeScreenshot: 7-fim-do-painel
+- scrollUntilVisible:
+    element:
+      text: ".*Lançar despesa"
+    direction: UP
+    timeout: 20000
+    speed: 40
+    centerElement: true
+- tapOn: ".*Lançar despesa"
+- extendedWaitUntil:
+    visible: "Nova despesa"
+    timeout: 10000
+- takeScreenshot: 8-nova-despesa-aberta-pelo-botao-certo

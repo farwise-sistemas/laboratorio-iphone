@@ -1,0 +1,20 @@
+# Parte comum: abre o Cobranças e deixa os dados de exemplo no sistema (se ainda não estiverem).
+# O exemplo é inventado pelo próprio app (botão «Ver com dados de exemplo» do Painel).
+appId: ${NAVEGADOR}
+---
+- runFlow: ../../comum/boas-vindas-do-navegador.yaml
+- runFlow: ../../comum/abrir-o-app.yaml
+- runFlow:
+    when:
+      notVisible: ".*Limpar o exemplo"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ".*Ver com dados de exemplo"
+          direction: DOWN
+          timeout: 20000
+          centerElement: true
+      - tapOn: ".*Ver com dados de exemplo"
+      - extendedWaitUntil:
+          visible: ".*Limpar o exemplo"
+          timeout: 15000

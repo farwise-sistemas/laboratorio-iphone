@@ -1,0 +1,79 @@
+# Fluxo 4 — o teclado de cada campo do contrato e do Pix (uma foto por campo, para um olho humano).
+#
+# O que ele prova, em linguagem simples: ao tocar em cada campo, o campo é alcançado e a tela não o
+# esconde atrás do teclado. O Maestro NÃO sabe dizer qual teclado abriu (números, telefone, texto):
+# isso se confere olhando as fotos (`docs/teste-em-celular.md`, «O que só uma pessoa confere»).
+# Se o emulador não mostrar o teclado nas fotos, a prova do teclado fica para o aparelho real.
+# (rodada 5: cada campo é levado ao MEIO da tela antes do toque — `comum/tocar-campo.yaml`)
+appId: ${NAVEGADOR}
+name: teclado
+---
+- runFlow: comum/com-exemplo.yaml
+- scrollUntilVisible:
+    element:
+      text: ".*Novo contrato"
+    direction: UP
+    timeout: 5000
+    optional: true
+- tapOn: ".*Novo contrato"
+# «Novo contrato» também é o botão flutuante (existe em qualquer tela): a espera é por um campo do formulário
+# (o rótulo «Inquilino» é o primeiro campo do formulário; o texto «— escolha —» da lista não aparece para o Maestro)
+- extendedWaitUntil:
+    visible: "Inquilino"
+    timeout: 15000
+- runFlow:
+    file: comum/tocar-campo.yaml
+    env:
+      CAMPO: ".*Valor por mês.*"
+- takeScreenshot: 1-valor-por-mes
+- hideKeyboard
+- runFlow:
+    file: comum/tocar-campo.yaml
+    env:
+      CAMPO: ".*Vence todo dia.*"
+- takeScreenshot: 2-dia-do-vencimento
+- hideKeyboard
+- runFlow:
+    file: comum/tocar-campo.yaml
+    env:
+      CAMPO: ".*Multa por atraso.*"
+- takeScreenshot: 3-multa
+- hideKeyboard
+- runFlow:
+    file: comum/tocar-campo.yaml
+    env:
+      CAMPO: ".*Juros por mês de atraso.*"
+- takeScreenshot: 4-juros
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Cancelar"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Cancelar"
+
+# Pix e dados de quem recebe, em Configurações
+# (abre pelo endereço, e não pelo menu «Mais»: o texto «Configurações» também está na tela do Painel
+# e o toque poderia cair lá; `?aba=receber` abre a aba do Pix, que não é a aba padrão de Configurações)
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink:
+          link: ${ENDERECO}#/config?aba=receber
+          browser: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: ${ENDERECO}#/config?aba=receber
+- extendedWaitUntil:
+    visible: "Configurações"
+    timeout: 10000
+- runFlow:
+    file: comum/tocar-campo.yaml
+    env:
+      CAMPO: "Chave Pix"
+- takeScreenshot: 5-chave-pix
+- hideKeyboard

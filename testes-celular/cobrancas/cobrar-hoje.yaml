@@ -1,0 +1,48 @@
+# Fluxo 3 — do exemplo à fila «Cobrar hoje» e de volta.
+#
+# O que ele prova, em linguagem simples: com os dados de exemplo, o Painel oferece «Abrir a fila de
+# hoje»; a fila mostra quem receber a mensagem, com «Ver a mensagem» e os botões de cobrar; e o
+# caminho de volta ao Painel funciona. O fluxo NÃO toca em «Cobrar» (abriria o WhatsApp, fora do app).
+appId: ${NAVEGADOR}
+name: cobrar-hoje
+---
+- runFlow: comum/com-exemplo.yaml
+- takeScreenshot: 1-painel-com-exemplo
+# nos primeiros dias do mês o exemplo pode não ter ninguém para avisar hoje, e o cartão «Abrir a fila de hoje»
+# não aparece: nesse caso a fila se abre pela barra de baixo («Hoje»)
+- scrollUntilVisible:
+    element:
+      text: ".*Abrir a fila de hoje"
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Abrir a fila de hoje"
+    commands:
+      - tapOn: ".*Abrir a fila de hoje"
+- runFlow:
+    when:
+      notVisible: ".*Abrir a fila de hoje"
+    commands:
+      - tapOn: "Hoje"
+- extendedWaitUntil:
+    visible: ".*nunca manda nada sozinho.*"
+    timeout: 10000
+- takeScreenshot: 2-cobrar-hoje
+- scrollUntilVisible:
+    element:
+      text: ".*Ver a mensagem"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    text: ".*Ver a mensagem"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: 3-mensagem-do-tom-certo
+- tapOn: "Painel"
+- extendedWaitUntil:
+    visible: "Bom dia!|Boa tarde!|Boa noite!"
+    timeout: 10000
+- takeScreenshot: 4-de-volta-ao-painel

@@ -1,0 +1,27 @@
+# Configuração da pasta de fluxos do FarWise Cobranças (não é um fluxo). Rodar com:
+#   pasta = testes-celular/cobrancas   (campo «pasta» do disparo de .github/workflows/teste-em-celular.yml)
+#   endereço = https://cobrancas.farwise.com.br/?nicho=aluguel-de-imoveis
+#
+# A ordem é fixa de propósito e conta uma história só, no mesmo navegador:
+#   1. primeiro-uso      — Chrome sem nada guardado: escolhe o ramo e começa (por isso vem PRIMEIRO);
+#   2. barra-e-botao     — a barra de baixo e o botão flutuante, com o exemplo do app;
+#   3. cobrar-hoje       — exemplo → «Cobrar hoje» → voltar;
+#   4. teclado           — foto de cada campo do contrato e do Pix, com o teclado aberto;
+#   5. tela-deitada      — o celular de lado (ainda com o exemplo no sistema);
+#   6. sem-internet      — modo avião: reabrir, cadastrar, gerar e dar baixa (limpa o exemplo antes;
+#                          por isso vem depois dos que usam o exemplo);
+#   7. abrir-e-instalar  — instala e reabre pelo ícone (por ÚLTIMO: depois de instalado o endereço
+#                          pode abrir o app instalado em vez do navegador).
+# `continueOnFailure: true`: um fluxo que falha não impede os seguintes (cada um tira as suas fotos).
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - primeiro-uso
+    - barra-e-botao
+    - cobrar-hoje
+    - teclado
+    - tela-deitada
+    - sem-internet
+    - abrir-e-instalar

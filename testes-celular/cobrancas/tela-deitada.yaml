@@ -1,0 +1,52 @@
+# Fluxo 6 — o celular de lado.
+#
+# O que ele prova, em linguagem simples: com o celular deitado (paisagem), o Painel, a fila «Cobrar
+# hoje» e o formulário «Novo contrato» abrem, mostram o conteúdo e não perdem botões. O fluxo deita o
+# celular, tira as fotos e o `onFlowComplete` o põe de pé de novo, mesmo se falhar no meio.
+# (Confere-se pelas fotos; a única regra automática é a saudação do Painel e o título das telas.)
+appId: ${NAVEGADOR}
+name: tela-deitada
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- runFlow: comum/com-exemplo.yaml
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: 1-painel-deitado
+- scroll
+- takeScreenshot: 2-painel-deitado-rolado
+- tapOn: "Hoje"
+# (deitado, o parágrafo da tela fica abaixo da dobra: a espera é pelo título)
+- extendedWaitUntil:
+    visible: "Cobrar hoje"
+    timeout: 10000
+- takeScreenshot: 3-cobrar-hoje-deitado
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - openLink:
+          link: ${ENDERECO}#/contrato/novo
+          browser: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: ${ENDERECO}#/contrato/novo
+# Deitado, o Chrome mostra a barra do tradutor («Portuguese | English») por cima da tela (rodada 4): fecha-se antes.
+# Com a tela deitada o formulário começa abaixo da dobra: rola até o primeiro campo, que é a espera.
+- runFlow:
+    when:
+      visible: "Portuguese"
+    commands:
+      - tapOn:
+          id: "com.android.chrome:id/infobar_close_button"
+          optional: true
+- scrollUntilVisible:
+    element:
+      text: "Inquilino"
+    direction: DOWN
+    timeout: 30000
+    speed: 80
+    centerElement: true
+- takeScreenshot: 4-novo-contrato-deitado

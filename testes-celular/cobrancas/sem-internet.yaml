@@ -1,0 +1,203 @@
+# Fluxo 5 — usar o Cobranças com o modo avião ligado.
+#
+# O que ele prova, em linguagem simples: o app guarda uma cópia de si mesmo no navegador e, com o
+# modo avião ligado, ainda abre, cadastra um contrato (gravar), gera o aluguel do mês (gerar), dá a
+# baixa (dar baixa) e lança uma despesa (gravar), tudo no aparelho. É a prova do «funciona sem
+# internet» do anúncio.
+#
+# ⚠ MODO AVIÃO SÓ NO ANDROID (o Simulador de iPhone não tem). No iPhone o fluxo roda com internet.
+# O `onFlowComplete` devolve a internet mesmo quando o fluxo falha no meio.
+# Detalhes que o fluxo contorna:
+#   • abre com internet duas vezes antes de ligar o avião: dá tempo de o navegador guardar a cópia;
+#   • limpa o exemplo (se houver), para o contrato e o aluguel serem os do próprio fluxo;
+#   • o dia do vencimento vai para 31: em mês mais curto vence no último dia, e assim o aluguel do
+#     mês atual sempre existe, qualquer que seja o dia em que a rodada roda;
+#   • «Forma» do recebimento é uma lista do próprio Chrome: toca-se na lista e depois na opção.
+appId: ${NAVEGADOR}
+name: sem-internet
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - setAirplaneMode: disabled
+---
+- runFlow: ../comum/boas-vindas-do-navegador.yaml
+- runFlow: ../comum/abrir-o-app.yaml
+- takeScreenshot: 1-com-internet
+- runFlow: ../comum/abrir-o-app.yaml
+- runFlow:
+    when:
+      visible: ".*Limpar o exemplo"
+    commands:
+      - tapOn: ".*Limpar o exemplo"
+      - tapOn: "Limpar o exemplo"
+      # (o botão «Ver com dados de exemplo» fica abaixo da dobra: a prova é sumirem os «Limpar o exemplo»)
+      - extendedWaitUntil:
+          notVisible: ".*Limpar o exemplo"
+          timeout: 15000
+
+# modo avião (só Android) e reabrir
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+      - stopApp
+      - launchApp
+- runFlow: ../comum/abrir-o-app.yaml
+- takeScreenshot: 2-reaberto-sem-internet
+
+# gravar: um contrato (inquilino e imóvel novos, no próprio formulário)
+- tapOn: ".*Novo contrato"
+# ⚠ rodada 2 (23/12/2026): o texto «— escolha —» de uma lista NÃO aparece para o Maestro (o Chrome expõe a lista pelo
+# nome do rótulo); por isso as esperas e os toques usam o rótulo «Inquilino»/«Imóvel» (o 2º elemento com esse texto é a lista).
+- extendedWaitUntil:
+    visible: "Inquilino"
+    timeout: 15000
+- tapOn:
+    text: "Inquilino"
+    index: 1
+- tapOn: ".*Cadastrar um novo inquilino"
+- tapOn: ".*Nome completo.*"
+- inputText: "Teste Silva"
+- tapOn: ".*WhatsApp.*"
+- inputText: "11999990001"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Imóvel"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    text: "Imóvel"
+    index: 1
+- tapOn: ".*Cadastrar um novo imóvel"
+- scrollUntilVisible:
+    element:
+      text: ".*Apelido.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*Apelido.*"
+- inputText: "Apto Teste"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: ".*Valor por mês.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*Valor por mês.*"
+- inputText: "1000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: ".*Vence todo dia.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*Vence todo dia.*"
+- eraseText: 5
+- inputText: "31"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Salvar"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- takeScreenshot: 3-contrato-preenchido
+- tapOn: "Salvar"
+# o título da ficha do contrato só existe depois de gravar (o nome digitado no campo também casaria «.*Teste Silva.*»)
+- extendedWaitUntil:
+    visible: "Contrato: Teste Silva.*"
+    timeout: 15000
+- takeScreenshot: 4-contrato-gravado-sem-internet
+
+# gerar: os aluguéis do mês
+- tapOn: "Painel"
+- extendedWaitUntil:
+    visible: "Bom dia!|Boa tarde!|Boa noite!"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "⚡ Gerar.*"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "⚡ Gerar.*"
+# na demonstração o app pergunta o mês antes de gerar: o botão do diálogo é «Gerar <mês> de <ano>»
+# (o do Painel começa pelo ícone, por isso não casa); com licença não há diálogo, e o toque é opcional
+- tapOn:
+    text: "Gerar (janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro).*"
+    optional: true
+- waitForAnimationToEnd
+# (rodada 4: o botão «Gerar» fica apagado alguns segundos e o aluguel aparece depois; o botão de baixa tem o nome
+# «Recebi: <nome do inquilino>», por isso o texto casa «.*Recebi.*»; a rolagem logo abaixo espera o botão aparecer)
+- takeScreenshot: 5-aluguel-gerado-sem-internet
+
+# dar baixa
+- scrollUntilVisible:
+    element:
+      text: ".*Recebi.*"
+    direction: DOWN
+    timeout: 30000
+    speed: 80
+    centerElement: true
+- tapOn:
+    text: ".*Recebi.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Confirmar recebimento"
+    timeout: 10000
+- tapOn:
+    text: "Forma"
+    index: 1
+- tapOn: "Dinheiro"
+- takeScreenshot: 6-baixa-preenchida
+- tapOn: "Confirmar recebimento"
+- waitForAnimationToEnd
+- assertNotVisible: "Confirmar recebimento"
+# a linha paga some da lista de «Recebi»: com um contrato só, não sobra nenhum botão
+- extendedWaitUntil:
+    notVisible: ".*Recebi.*"
+    timeout: 10000
+- takeScreenshot: 7-baixa-dada-sem-internet
+
+# gravar: uma despesa
+- scrollUntilVisible:
+    element:
+      text: ".*Lançar despesa"
+    direction: DOWN
+    timeout: 40000
+    speed: 80
+    centerElement: true
+- tapOn: ".*Lançar despesa"
+- extendedWaitUntil:
+    visible: "Nova despesa"
+    timeout: 10000
+- tapOn: "Descrição"
+- inputText: "Torneira nova"
+- tapOn: ".*Valor \\(R\\$\\).*"
+- inputText: "80"
+- hideKeyboard
+# «Forma» é obrigatória na despesa: sem ela o app recusa e fica no formulário
+- tapOn:
+    text: "Forma"
+    index: 1
+- tapOn: "Dinheiro"
+- scrollUntilVisible:
+    element:
+      text: "Salvar"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Salvar"
+# depois de gravar o app vai para a lista de despesas: o formulário («Salvar») some
+# (o texto digitado no campo também casaria «.*Torneira nova.*», por isso a espera é pelo sumiço do botão)
+- extendedWaitUntil:
+    notVisible: "Salvar"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ".*Torneira nova.*"
+    timeout: 15000
+- takeScreenshot: 8-despesa-gravada-sem-internet
